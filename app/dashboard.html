@@ -33,7 +33,13 @@
 <body>
   <h1>AgentSpend Guard</h1>
   <p class="tagline">On-chain spending policies for AI agents that pay on Stellar — the owner funds the guard, not the agent.</p>
-  <p class="note">Offline demo dashboard: local mock state driven by the same policy
+  <p class="note"><strong>REAL TESTNET</strong> contract state (live via
+  Soroban RPC, read-only): <span id="real-state">loading…</span><br>
+  Contract <code>CB33TTHHJ6WSJ55RLHZXVMFJB2YHKT6ZGYZ5HO7Q7LJW5EOBUPSXC3DF</code>
+  — verify on
+  <a href="https://stellar.expert/explorer/testnet/contract/CB33TTHHJ6WSJ55RLHZXVMFJB2YHKT6ZGYZ5HO7Q7LJW5EOBUPSXC3DF">stellar.expert</a>.
+  If this panel cannot load, only the OFFLINE SIMULATION below is shown.</p>
+  <p class="note">OFFLINE SIMULATION dashboard: local mock state driven by the same policy
   engine the Soroban contract enforces (period budget, per-tx cap, allowlist,
   expiry, revoke). No network, no keys, no wallet. The script below follows the
   demo video scenes: approved purchases, three blocked spends, instant revoke.</p>
@@ -72,5 +78,15 @@
   </table>
 
   <script type="module" src="./src/dashboard.js"></script>
+<script>
+fetch("/api/testnet-state").then(r=>r.json()).then(d=>{
+  const el=document.getElementById("real-state");
+  if(d.error){el.textContent="unavailable ("+d.error+")";return;}
+  const x=s=>(Number(s)/1e7).toFixed(2)+" XLM";
+  el.textContent="balance "+x(d.balanceStroops)+", spent this period "+
+    x(d.spentThisPeriodStroops)+", remaining "+x(d.remainingThisPeriodStroops)+
+    ", revoked="+d.revoked+" (ledger "+d.latestLedger+")";
+}).catch(e=>{document.getElementById("real-state").textContent="unavailable ("+e+")";});
+</script>
 </body>
 </html>

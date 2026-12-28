@@ -36,6 +36,27 @@ export function resolvePath(urlPath) {
 export function createDashboardServer() {
   return createServer(async (req, res) => {
     const urlPath = new URL(req.url, "http://localhost").pathname;
+    if (urlPath === "/api/testnet-state") {
+      // REAL TESTNET state() via Soroban RPC (read-only, no secret).
+      try {
+        const { readState, TESTNET } = await import("./testnet.js");
+        const s = await readState();
+        const body = JSON.stringify({
+          source: "REAL TESTNET",
+          contractId: TESTNET.contractId,
+          balanceStroops: String(s.balance),
+          spentThisPeriodStroops: String(s.spentThisPeriod),
+          remainingThisPeriodStroops: String(s.remainingThisPeriod),
+          revoked: s.revoked,
+          latestLedger: s.latestLedger,
+        });
+        res.writeHead(200, { "content-type": "application/json" }).end(body);
+      } catch (e) {
+        res.writeHead(502, { "content-type": "application/json" })
+          .end(JSON.stringify({ source: "REAL TESTNET", error: String(e) }));
+      }
+      return;
+    }
     const file = resolvePath(urlPath === "/" ? "/dashboard.html" : urlPath);
     if (!file) {
       res.writeHead(403).end("forbidden");

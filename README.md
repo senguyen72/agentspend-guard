@@ -51,13 +51,27 @@ per-transaction cap, and 25 XLM of funding.
 
 ## How to run
 
-Offline policy demo (no network, no dependencies, Node 18+):
+Real testnet demo (live contract, Node 18+):
+
+```bash
+cd app
+npm install
+npm run testnet:check   # REAL TESTNET state() via Soroban RPC, read-only, no secret
+AGENT_SECRET=<agent testnet secret> npm run demo:testnet
+                        # real 0.1 XLM spend + over-cap spend blocked at simulation
+npm run dashboard       # dashboard: REAL TESTNET state panel + OFFLINE SIMULATION below
+```
+
+`AGENT_SECRET` is read from the environment only — never commit it
+(`.gitignore` excludes `.env` / `*secret*`). The read-only check and the
+dashboard's real-state panel need no secret at all.
+
+Offline policy demo (no network, simulation of the same rules):
 
 ```bash
 cd app
 npm test            # 23 unit tests: policy engine + dashboard view model
-npm run demo        # simulated agent buying API calls, guard approving/blocking
-npm run dashboard   # offline demo dashboard at http://localhost:4173/dashboard.html
+npm run demo        # OFFLINE SIMULATION: agent buying API calls, guard approving/blocking
 ```
 
 Contract tests (Rust, offline):
@@ -74,7 +88,7 @@ the owner. Amounts are displayed exact to the stroop (`formatXlm`): whole
 amounts read e.g. `10.00 XLM`, while 1 stroop reads `0.0000001 XLM` — never
 rounded away to `0.00 XLM`.
 
-The dashboard is a static page (no dependencies, no network, no keys) driven
+The offline part of the dashboard is a static simulation (no keys) driven
 by the same policy engine as the CLI demo: it shows period budget, per-tx cap,
 spent/remaining, guard balance, recipient allowlist, and expiry, and steps
 through the demo script — approved purchases, three blocked spends (over cap,
@@ -108,12 +122,14 @@ stellar contract deploy --wasm target/wasm32v1-none/release/agent_spend_guard.wa
 
 - `contracts/agent-spend-guard/` — Soroban contract (Rust): policy storage,
   spend enforcement, events, unit tests.
-- `app/` — Node demo (zero dependencies): policy engine mirror
-  (`src/policy.js`, amounts in integer base units — stroops for XLM),
-  offline CLI simulation (`src/demo.js`), demo dashboard
-  (`dashboard.html` + `src/viewmodel.js`/`src/dashboard.js`), and unit tests.
-  The testnet client that drives a demo agent against a mock paid-API
-  endpoint does not exist yet.
+- `app/` — Node demo: real testnet client (`src/testnet.js`,
+  `@stellar/stellar-sdk`; `src/testnet-demo.js` runs state → real spend →
+  blocked over-cap spend against the deployed contract), policy engine
+  mirror (`src/policy.js`, amounts in integer base units — stroops for
+  XLM), offline CLI simulation (`src/demo.js`, labelled OFFLINE
+  SIMULATION), dashboard (`dashboard.html`, REAL TESTNET state panel via
+  `src/serve.js` `/api/testnet-state` + offline simulation below), and
+  unit tests.
 
 ## Status
 
@@ -130,7 +146,15 @@ Built for Stellar Hacks: Full Orbit (December 2026); submission target
   consistently as integer base units/stroops (see Units above), and displayed
   amounts are exact to the stroop.
 - **Done (testnet, 27 December 2026):** final instance deployed and left live (see above and `EVIDENCE.md`); approved 1 XLM spend settled, over-cap spend rejected at simulation.
-- **Not done yet:** no testnet client / mock paid-API endpoint yet; the CLI demo and dashboard above are a local simulation of the same policy rules, clearly separated from the real testnet transactions in `EVIDENCE.md`.
+- **Done (testnet client, 28 December 2026):** `npm run testnet:check`
+  reads live `state()`; `npm run demo:testnet` settled a real 0.1 XLM
+  agent spend (tx `5ba91283632a626b6c90b62750fed07d19f94986c093960983bbd8fc9cdeca70`)
+  and the 3 XLM over-cap spend was blocked at simulation; dashboard shows
+  REAL TESTNET state above the OFFLINE SIMULATION. State after that spend:
+  balance 23.90 XLM, spent 1.10 XLM, remaining 8.90 XLM, revoked=false.
+- **Not done yet:** no mock paid-API endpoint; the offline CLI demo
+  (`npm run demo`) remains a local simulation of the same policy rules,
+  clearly labelled and separated from the real testnet transactions.
 
 Anything unfinished or mocked is called out here rather than hidden.
 

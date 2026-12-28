@@ -1,0 +1,1 @@
+{"description":"CLI demo for AgentSpend Guard: on-chain spending policies for AI agents on Stellar","engines":{"node":">=18"},"name":"agentspend-guard-app","private":true,"scripts":{"dashboard":"node src/serve.js","demo":"node src/demo.js","test":"node --test"},"type":"module","version":"0.1.0"}
